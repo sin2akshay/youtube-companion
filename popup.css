@@ -1,0 +1,25 @@
+:root{color-scheme:light dark;--bg:#fff;--txt:#0f0f0f;--txt2:#606060;--surf:rgba(0,0,0,.05);--line:rgba(0,0,0,.12);--blue:#065fd4;--inv:#0f0f0f;--invt:#fff;--off:#909090}
+@media(prefers-color-scheme:dark){:root{--bg:#282828;--txt:#f1f1f1;--txt2:#aaa;--surf:rgba(255,255,255,.1);--line:rgba(255,255,255,.12);--blue:#3ea6ff;--inv:#f1f1f1;--invt:#0f0f0f;--off:#717171}}
+*{box-sizing:border-box}
+body{margin:0;width:340px;background:var(--bg);color:var(--txt);font:14px/1.4 Roboto,Arial,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:16px 20px 12px}header b{font-size:16px;font-weight:500}
+.logo{width:28px;height:20px;border-radius:6px;background:#f00;display:grid;place-items:center}.logo svg{width:12px;height:12px;fill:#fff}
+nav{display:flex;gap:8px;padding:0 16px 8px}
+nav button{height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--surf);color:var(--txt);font:500 14px Roboto,Arial,sans-serif;cursor:pointer}
+nav button.a{background:var(--inv);color:var(--invt)}
+main{padding-bottom:4px}
+html,body{overflow-x:hidden}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--off);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;padding:8px 20px}
+.row small{display:block;color:var(--txt2);font-size:12px;margin-top:2px}
+.sub{padding:0 20px 8px 36px;display:grid;gap:6px}
+.sub label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--txt2)}
+option{background:var(--bg);color:var(--txt)}
+select{background:var(--surf);color:var(--txt);border:0;border-radius:8px;padding:5px 8px;font:13px Roboto,Arial,sans-serif}
+.sw{appearance:none;flex:none;width:36px;height:14px;border-radius:7px;background:var(--off);position:relative;cursor:pointer;margin:0}
+.sw:after{content:"";position:absolute;left:-2px;top:-3px;width:20px;height:20px;border-radius:50%;background:#bbb;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .15s}
+.sw:checked{background:var(--blue)}.sw:checked:after{left:18px;background:#fff}
+.sw:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+footer{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--txt2)}
+footer button{background:none;border:0;color:var(--blue);font:500 13px Roboto,Arial,sans-serif;cursor:pointer}
+.open-btn{height:32px;padding:0 14px;border:0;border-radius:16px;background:var(--inv);color:var(--invt);font:500 13px Roboto,Arial,sans-serif;cursor:pointer}
