@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watch Later manager</title><link rel="stylesheet" href="manager/manager.css"></head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><h1>Watch Later manager</h1></div>
+  <div class="status" id="status" role="status"></div>
+  <button class="pill" id="refresh">Refresh</button>
+</header>
+<div class="layout">
+  <main>
+    <div class="controls">
+      <input type="search" id="q" placeholder="Search title or channel" aria-label="Search title or channel">
+      <label class="sel-wrap">Sort <select id="sort"></select></label>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="selbar" id="selbar" hidden></div>
+    <div id="list" class="list"></div>
+    <div id="sentinel" class="sentinel"></div>
+  </main>
+  <aside>
+    <section class="card" id="stats"></section>
+    <section class="card" id="budget"></section>
+    <section class="card note" id="hint"></section>
+  </aside>
+</div>
+<dialog id="confirm"><form method="dialog"><h2 id="c-title"></h2><p id="c-body"></p>
+  <div class="dlg-actions"><button class="pill" value="cancel">Cancel</button><button class="pill inv" value="ok" id="c-ok">Remove</button></div></form></dialog>
+<div class="snack" id="snack" hidden></div>
+<script type="module" src="manager/main.js"></script>
+</body></html>

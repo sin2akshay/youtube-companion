@@ -1,0 +1,119 @@
+/* YouTube Companion – styles. Uses YouTube's own CSS variables so it follows light/dark. */
+.ytc-i{width:24px;height:24px;fill:currentColor;flex:none}
+.ytc-hidden{display:none!important}
+
+/* Watch Later marker on thumbnails */
+.ytc-wl{position:absolute;top:8px;left:8px;z-index:3;display:flex;align-items:center;gap:4px;height:24px;padding:0 8px 0 6px;border-radius:12px;background:rgba(0,0,0,.8);color:#fff;font:500 12px Roboto,Arial,sans-serif;box-shadow:0 0 0 1px rgba(255,255,255,.35);pointer-events:none}
+.ytc-wl .ytc-i{width:16px;height:16px}
+
+/* three-dot menu entry */
+.ytc-menu-item{display:flex;align-items:center;gap:16px;height:36px;padding:0 16px;cursor:pointer;font:400 14px Roboto,Arial,sans-serif;color:var(--yt-spec-text-primary,#0f0f0f);white-space:nowrap}
+.ytc-menu-item:hover{background:var(--yt-spec-10-percent-layer,rgba(0,0,0,.1))}
+
+/* toast */
+.ytc-toast{position:fixed;left:24px;bottom:24px;z-index:100000;display:flex;align-items:center;gap:20px;background:#212121;color:#fff;padding:12px 16px;border-radius:8px;font:400 14px Roboto,Arial,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.ytc-toast button{background:none;border:0;color:#3ea6ff;font:500 14px Roboto,Arial,sans-serif;cursor:pointer;padding:0}
+
+/* toolbar buttons */
+.ytc-btn{background:none;border:0;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0}
+.ytc-btn.on{background:rgba(255,255,255,.25);border-radius:50%}
+.ytc-lab{font:500 13px Roboto,Arial,sans-serif}
+.ytc-bar{display:flex;align-items:center;height:100%;margin-right:4px;padding-right:4px;border-right:1px solid rgba(255,255,255,.3)}
+.ytc-bar .ytc-btn{width:36px!important;height:36px;opacity:.9;border-radius:50%}
+.ytc-bar .ytc-btn:hover{opacity:1;background:rgba(255,255,255,.2)}
+.ytc-bar .ytc-btn[data-id=speed]{width:auto!important;padding:0 8px;border-radius:18px}
+.ytc-bar .ytc-btn[data-id=speed] .ytc-i{display:none}
+.ytc-rail,.ytc-strip{position:absolute;z-index:59;transition:opacity .25s}
+.html5-video-player.ytp-autohide .ytc-rail,.html5-video-player.ytp-autohide .ytc-strip{opacity:0;pointer-events:none}
+.ytc-rail{right:12px;top:50%;transform:translateY(-60%);display:flex;flex-direction:column;gap:8px}
+.ytc-rail .ytc-btn{width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.7)}
+.ytc-rail .ytc-btn.on{background:#fff;color:#0f0f0f}
+.ytc-rail .ytc-btn[data-id=speed] .ytc-i{display:none}
+.ytc-strip{left:12px;top:12px;display:flex;align-items:center;gap:2px;background:rgba(0,0,0,.7);border-radius:20px;padding:3px 6px}
+.ytc-strip .ytc-btn{width:32px;height:32px;border-radius:50%}
+.ytc-strip .ytc-btn[data-id=speed]{width:auto;padding:0 8px;border-radius:16px}
+.ytc-strip .ytc-btn[data-id=speed] .ytc-i{display:none}
+.ytc-menu{position:relative;display:flex;align-items:center}
+.ytc-menu>.ytc-btn{width:36px;height:36px;border-radius:50%}
+.ytc-pop{display:none;position:absolute;right:0;bottom:52px;width:260px;background:rgba(28,28,28,.95);color:#f1f1f1;border-radius:12px;padding:8px 0;box-shadow:0 4px 32px rgba(0,0,0,.4)}
+.ytc-menu.open .ytc-pop{display:block}
+.ytc-pop-row{display:flex;align-items:center;gap:14px;height:36px;padding:0 16px;font:400 13px Roboto,Arial,sans-serif;cursor:pointer;text-shadow:none}
+.ytc-pop-row:hover{background:rgba(255,255,255,.1)}.ytc-pop-row .ytc-i{width:20px;height:20px}
+.ytc-pop-row.on .ytc-pv{color:#3ea6ff}.ytc-pv{margin-left:auto;color:#aaa}
+
+/* mini player: the real player element is pinned to a corner, so playback never restarts */
+#movie_player.ytc-mini{position:fixed!important;z-index:2020!important;width:var(--ytc-mini-w,380px)!important;height:calc(var(--ytc-mini-w,380px)*9/16)!important;border-radius:12px;overflow:hidden;box-shadow:0 4px 32px rgba(0,0,0,.5)}
+#movie_player.ytc-mini.ytc-br{right:16px!important;bottom:16px!important;left:auto!important;top:auto!important}
+#movie_player.ytc-mini.ytc-bl{left:16px!important;bottom:16px!important;right:auto!important;top:auto!important}
+#movie_player.ytc-mini.ytc-tr{right:16px!important;top:72px!important;left:auto!important;bottom:auto!important}
+#movie_player.ytc-mini.ytc-tl{left:16px!important;top:72px!important;right:auto!important;bottom:auto!important}
+#movie_player.ytc-mini .html5-main-video,#movie_player.ytc-mini .html5-video-container{width:100%!important;height:100%!important;left:0!important;top:0!important}
+#movie_player.ytc-mini .ytp-chrome-top,#movie_player.ytc-mini .ytp-gradient-top,#movie_player.ytc-mini .ytc-tb,#movie_player.ytc-mini .ytp-ce-element,#movie_player.ytc-mini .ytp-pause-overlay{display:none!important}
+.ytc-mini-bar{display:none}
+#movie_player.ytc-mini .ytc-mini-bar{display:flex;align-items:center;position:absolute;left:0;right:0;top:0;z-index:70;height:36px;padding:0 4px;background:linear-gradient(rgba(0,0,0,.7),transparent);opacity:0;transition:opacity .2s}
+#movie_player.ytc-mini:hover .ytc-mini-bar{opacity:1}
+.ytc-mini-bar button{background:none;border:0;color:#fff;width:32px;height:32px;cursor:pointer;display:grid;place-items:center}
+.ytc-mini-bar .ytc-i{width:20px;height:20px}
+.ytc-drag{flex:1;height:32px;cursor:move}
+
+/* feed and page options */
+html[data-ytc-hide-shorts] ytd-reel-shelf-renderer,
+html[data-ytc-hide-shorts] ytd-rich-shelf-renderer[is-shorts],
+html[data-ytc-hide-shorts] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-ytc-hide-shorts] ytd-rich-section-renderer:has(ytm-shorts-lockup-view-model-v2),
+html[data-ytc-hide-shorts] ytd-rich-section-renderer:has(ytm-shorts-lockup-view-model),
+html[data-ytc-hide-shorts] grid-shelf-view-model:has(ytm-shorts-lockup-view-model-v2),
+html[data-ytc-hide-shorts] ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html[data-ytc-hide-shorts] ytd-video-renderer:has(a[href^="/shorts/"]),
+html[data-ytc-hide-shorts] ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+html[data-ytc-hide-shorts] ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-ytc-hide-shorts] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html[data-ytc-hide-mixes] ytd-rich-item-renderer:has(a[href*="list=RD"]),
+html[data-ytc-hide-mixes] ytd-compact-radio-renderer,
+html[data-ytc-hide-mixes] ytd-radio-renderer,
+html[data-ytc-hide-mixes] ytd-compact-video-renderer:has(a[href*="list=RD"]),
+html[data-ytc-hide-comments] ytd-comments#comments,
+html[data-ytc-hide-comments] #comments,
+html[data-ytc-hide-promos] ytd-ad-slot-renderer,
+html[data-ytc-hide-promos] ytd-rich-item-renderer:has(ytd-ad-slot-renderer),
+html[data-ytc-hide-promos] ytd-in-feed-ad-layout-renderer,
+html[data-ytc-hide-promos] ytd-banner-promo-renderer,
+html[data-ytc-hide-promos] ytd-statement-banner-renderer,
+html[data-ytc-hide-promos] #masthead-ad{display:none!important}
+
+ytd-thumbnail:has(>.ytc-wl),yt-thumbnail-view-model:has(>.ytc-wl){position:relative}
+
+/* v0.8: clean speed pill, native-style tooltips, mini player stacking */
+.ytc-btn{font-family:Roboto,Arial,sans-serif}
+.ytc-bar .ytc-btn[data-id=speed],.ytc-strip .ytc-btn[data-id=speed],.ytc-rail .ytc-btn[data-id=speed]{display:inline-flex!important;align-items:center;justify-content:center;
+  width:auto!important;min-width:46px;height:28px!important;padding:0 10px!important;margin:0 4px;border-radius:14px!important;background:rgba(255,255,255,.18);align-self:center}
+.ytc-rail .ytc-btn[data-id=speed]{height:40px!important;width:40px!important;min-width:0;padding:0!important;margin:0;border-radius:50%!important;background:rgba(0,0,0,.7)}
+.ytc-bar .ytc-btn[data-id=speed] .ytc-lab,.ytc-strip .ytc-btn[data-id=speed] .ytc-lab,.ytc-rail .ytc-btn[data-id=speed] .ytc-lab{font:500 13px/1 Roboto,Arial,sans-serif;letter-spacing:0;color:#fff;white-space:nowrap}
+.ytc-bar{padding:0 4px;margin-right:6px}
+.ytc-tip{position:fixed;z-index:2147483000;transform:translate(-50%,-100%);background:rgba(28,28,28,.92);color:#fff;border-radius:6px;padding:6px 10px;font:500 13px/1.3 Roboto,Arial,sans-serif;text-align:center;white-space:nowrap;pointer-events:none}
+.ytc-key{display:inline-block;margin-left:8px;padding:0 5px;border:1px solid rgba(255,255,255,.55);border-radius:4px;font-size:11px;line-height:16px}
+.ytc-tip-h{margin-top:2px;font-size:12px;font-weight:400;color:#aaa}
+[data-ytc-lift]{z-index:1000!important}
+[data-ytc-lift-pos]{position:relative!important}
+#movie_player.ytc-mini{background:#000!important;z-index:1001!important}
+
+/* transcript panel: Download button with a format menu */
+.ytc-trw{position:relative;display:inline-flex;align-items:center;align-self:center;margin-right:4px;flex:none}
+.ytc-trw button{border:0;height:32px;cursor:pointer;background:var(--yt-spec-badge-chip-background,rgba(255,255,255,.1));color:var(--yt-spec-text-primary,#f1f1f1);font:500 14px Roboto,Arial,sans-serif}
+.ytc-trw button:hover{background:var(--yt-spec-button-chip-background-hover,rgba(255,255,255,.2))}
+.ytc-tr-main{display:inline-flex;align-items:center;gap:6px;padding:0 10px 0 10px;border-radius:16px 0 0 16px}
+.ytc-tr-main .ytc-i{width:18px;height:18px}
+.ytc-tr-more{width:26px;padding:0;margin-left:1px;border-radius:0 16px 16px 0}
+.ytc-tr-menu{display:none;position:absolute;right:0;top:38px;min-width:180px;padding:8px 0;border-radius:12px;background:var(--yt-spec-menu-background,#282828);box-shadow:0 4px 32px rgba(0,0,0,.4);z-index:2200}
+.ytc-trw.open .ytc-tr-menu{display:block}
+.ytc-tr-menu{min-width:280px}
+.ytc-tr-menu button{display:flex;justify-content:space-between;align-items:center;gap:24px;white-space:nowrap;width:100%;height:36px;padding:0 16px;border-radius:0;background:none;text-align:left;font-weight:400;font-size:14px}
+.ytc-tr-menu button:hover{background:var(--yt-spec-10-percent-layer,rgba(255,255,255,.1))}
+
+.ytc-btn.ytc-off{opacity:.35}
+.ytc-pop-row.ytc-off{opacity:.45}
+
+/* "Remove from Watch Later" drawn over YouTube's own "Save to Watch Later" row label */
+[data-ytc-lab]{font-size:0!important;white-space:nowrap}
+[data-ytc-lab]::after{content:'Remove from Watch Later';font-size:var(--ytc-fs,14px);line-height:normal;white-space:nowrap}
+.ytc-tr-menu .ytc-ext{color:var(--yt-spec-text-secondary,#aaa);font-size:12px}
