@@ -23,3 +23,19 @@ select{background:var(--surf);color:var(--txt);border:0;border-radius:8px;paddin
 footer{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;border-top:1px solid var(--line);font-size:13px;color:var(--txt2)}
 footer button{background:none;border:0;color:var(--blue);font:500 13px Roboto,Arial,sans-serif;cursor:pointer}
 .open-btn{height:32px;padding:0 14px;border:0;border-radius:16px;background:var(--inv);color:var(--invt);font:500 13px Roboto,Arial,sans-serif;cursor:pointer}
+
+/* AI tab */
+.row.col { display: block; }
+.row.col .txt { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line, #3f3f3f); background: transparent; color: inherit; font: inherit; }
+.keyhint{margin-top:6px;font-size:12px;color:var(--txt2)}
+.keyhint.ok{color:#2ba640}.keyhint.bad{color:#e5463c}.keyhint.wait{color:var(--txt2)}
+select.txt{background:var(--surf);border:0}
+
+/* "How to use" callout: reads as help text, not as a setting */
+.howto{margin:4px 16px 10px;padding:9px 12px;border-radius:12px;background:rgba(62,166,255,.08);border-left:3px solid var(--blue);font-size:13px;color:var(--txt2)}
+.howto-h{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:var(--txt);font-weight:500}
+.howto-i{width:18px;height:18px;border-radius:50%;background:var(--blue);color:var(--invt);display:grid;place-items:center;font:700 12px Georgia,serif}
+.howto ol{margin:0;padding-left:20px;display:grid;gap:4px}.howto b{color:var(--txt);font-weight:500}
+.howto-s{margin-top:8px;font-size:12px}.howto-s.ok{color:#2ba640}.howto-s.no{color:#f0a500}
+
+.row.col{padding-top:4px;padding-bottom:4px;min-height:0}.howto-s{margin-top:6px}

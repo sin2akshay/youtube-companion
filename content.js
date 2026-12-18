@@ -9,7 +9,7 @@
     wlInfoIcon: true, wlMenuRemove: true,
     toolbar: true, toolbarStyle: 'bar',
     miniPlayer: true, miniCorner: 'br', miniSize: 'm', miniTrigger: 'scroll', miniAutoClose: true,
-    transcript: true, transcriptFormat: 'txt-time',
+    transcript: true, transcriptFormat: 'txt-time', aiTools: true,
     defaultSpeed: 1, stopAutoplay: true,
     hideShorts: false, hideWatched: false, watchedThreshold: 80,
     hideMixes: false, hideComments: false, hidePromos: false,
@@ -45,6 +45,7 @@
     clock: 'M12 2a10 10 0 100 20 10 10 0 000-20zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z',
     clockx: 'M12 2a10 10 0 100 20 10 10 0 000-20zm5 13.6L15.6 17 12 13.4 8.4 17 7 15.6 10.6 12 7 8.4 8.4 7 12 10.6 15.6 7 17 8.4 13.4 12 17 15.6z',
     x: 'M19 6.4L17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z',
+    ai: 'M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z',
     exp: 'M19 19H5V5h7V3H5a2 2 0 00-2 2v14a2 2 0 002 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.6l-9.8 9.8 1.4 1.4L19 6.4V10h2V3h-7z',
   };
   const icon = (n) => h('svg', { viewBox: '0 0 24 24', class: 'ytc-i' }, h('path', { d: PATHS[n] }));
@@ -304,6 +305,8 @@
     { id: 'pip', icon: 'pip', title: () => 'Picture-in-picture', run: pip },
     { id: 'tr', icon: 'tr', title: () => hasTranscript() ? 'Show transcript' : 'No transcript for this video', key: 'Alt+T', code: 'KeyT',
       on: () => !!openTranscriptPanel(), off: () => !hasTranscript(), run: () => toggleTranscript(), if: () => S.transcript },
+    { id: 'ai', icon: 'ai', title: () => 'AI tools: summary, chapters, flashcards, clickbait', hint: 'Needs a Gemini key (extension popup, AI tab)', key: 'Alt+I', code: 'KeyI',
+      on: () => !!ai, off: () => !hasTranscript(), run: () => toggleAi(), if: () => S.aiTools },
   ];
 
   /* Tooltips styled like YouTube's own player tooltips */
@@ -390,7 +393,7 @@
     const player = $('#movie_player');
     const existing = $('.ytc-tb');
     const want = S.toolbar && onWatch() && player;
-    const sig = S.toolbarStyle + (S.transcript ? 't' : '');
+    const sig = S.toolbarStyle + (S.transcript ? 't' : '') + (S.aiTools ? 'a' : '');
     if (!want) { existing?.remove(); return; }
     if (existing && (existing.dataset.sig !== sig || !player.contains(existing))) existing.remove();
     if (!$('.ytc-tb')) {
@@ -545,6 +548,101 @@
     return wrap;
   }
 
+  /* ---------- AI features (Gemini via background.js; the key never touches the page) ----------
+   * One card, four tabs. A tab only calls the model when clicked, so free-tier quota is spent on purpose,
+   * and background.js caches results per video + task + model. */
+  const AI_TABS = [['summary', 'Summary'], ['chapters', 'Chapters'], ['flashcards', 'Flashcards'], ['clickbait', 'Clickbait']];
+  let ai;   /* { el, port, cues, state: {task: {status, text, res}}, tab, vid } */
+  const closeAi = () => { ai?.port?.disconnect(); ai?.el.remove(); ai = null; refreshToolbar?.(); };
+  const seek = (t) => { const v = $('video'); if (v) { v.currentTime = t; v.play?.(); } };
+  const tsBtn = (t) => h('button', { class: 'ytc-ts', title: 'Jump to this moment', onclick: () => seek(t) }, fmtTime(t));
+  const csvCell = (x) => '"' + String(x).replace(/"/g, '""') + '"';
+
+  function exportAnki(cards) {
+    const url = location.href.split('&')[0];
+    const rows = cards.map((c) => [c.question, c.answer, `${url}&t=${c.timestamp_seconds}s`, c.difficulty].map(csvCell).join(','));
+    download(`${safeName(pageTitle())} flashcards.csv`, new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' }));
+    toast('Flashcards saved. In Anki: File, Import, and map the columns to Front, Back, Tags');
+  }
+
+  const meta = (m) => h('div', { class: 'ytc-sum-meta' }, `${m.model} · ${(m.latencyMs / 1000).toFixed(1)}s · ${m.attempts === 1 ? 'valid first try' : 'valid after retry'} · ${m.usage.inputTokens}+${m.usage.outputTokens} tokens${m.cached ? ' · from cache' : ''}`);
+  const RENDER = {
+    summary: (d) => [h('div', { class: 'ytc-sum-title' }, d.title), h('p', {}, d.summary),
+      h('ul', { class: 'ytc-sum-pts' }, d.key_points.map((k) => h('li', {}, tsBtn(k.timestamp_seconds), ' ' + k.point))),
+      h('div', { class: 'ytc-sum-tags' }, d.topics.map((t) => h('span', {}, t)))],
+    chapters: (d) => [h('ul', { class: 'ytc-sum-pts' }, d.chapters.map((c) => h('li', {}, tsBtn(c.start_seconds), ' ' + c.title)))],
+    flashcards: (d) => [
+      h('div', { class: 'ytc-fc-bar' }, h('span', {}, `${d.cards.length} cards · click a card to flip`), h('button', { onclick: () => exportAnki(d.cards) }, 'Export for Anki (.csv)')),
+      ...d.cards.map((c) => { const card = h('div', { class: 'ytc-fc', onclick: (e) => { if (!e.target.closest('.ytc-ts')) card.classList.toggle('flip'); } },
+        h('div', { class: 'ytc-fc-top' }, h('span', { class: 'ytc-diff ytc-' + c.difficulty }, c.difficulty), tsBtn(c.timestamp_seconds)),
+        h('div', { class: 'ytc-fc-q' }, c.question), h('div', { class: 'ytc-fc-a' }, c.answer)); return card; })],
+    clickbait: (d) => [h('div', { class: 'ytc-cb' }, h('div', { class: 'ytc-cb-score ytc-' + d.verdict }, String(d.score)),
+      h('div', {}, h('b', {}, d.verdict.replace('_', ' ')), h('div', { class: 'ytc-sum-status' }, '0 = honest title, 100 = clickbait'))),
+      h('ul', { class: 'ytc-sum-pts' }, d.reasons.map((r) => h('li', {}, r))), h('div', { class: 'ytc-sum-status' }, 'Suggested honest title:'), h('div', { class: 'ytc-sum-title' }, d.honest_title)],
+  };
+
+  function aiRender() {
+    if (!ai) return;
+    ai.bar.replaceChildren(...AI_TABS.map(([id, label]) => h('button', { class: id === ai.tab ? 'a' : '', onclick: () => { ai.tab = id; if (!ai.state[id]) aiRun(id); aiRender(); } }, label)));
+    const st = ai.state[ai.tab];
+    if (!st) return ai.body.replaceChildren(h('div', { class: 'ytc-sum-status' }, 'Starting…'));
+    if (st.status === 'error') return ai.body.replaceChildren(h('div', { class: 'ytc-sum-status' }, st.text), h('button', { class: 'ytc-retry', onclick: () => aiRun(ai.tab, true) }, 'Try again'));
+    if (st.status === 'stream') return ai.body.replaceChildren(h('div', { class: 'ytc-sum-status' }, st.attempt > 1 ? 'Fixing the reply (retry)…' : 'Streaming…'), h('pre', { class: 'ytc-sum-raw' }, st.text.slice(-1500)));
+    const r = st.res;
+    if (!r.ok) return ai.body.replaceChildren(h('div', { class: 'ytc-sum-status' }, 'The model did not return a valid reply after one retry.\n' + (r.errors.at(-1) || []).join('\n')), h('button', { class: 'ytc-retry', onclick: () => aiRun(ai.tab, true) }, 'Try again'));
+    ai.body.replaceChildren(...RENDER[ai.tab](r.data), meta(r));
+  }
+
+  function aiRun(task, fresh = false) {
+    ai.state[task] = { status: 'stream', text: '', attempt: 1 };
+    ai.port.postMessage({ type: 'run', task, fresh, videoId: ai.vid, title: pageTitle(), cues: ai.cues });
+    aiRender();
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  /* Reads the transcript without the viewer having to open it: opens YouTube's panel, reads it, and closes it again. */
+  async function getCues() {
+    let panel = openTranscriptPanel(), opened = false;
+    if (!panel) {
+      if (!hasTranscript()) return null;
+      opened = true;
+      await toggleTranscript();
+      for (let i = 0; i < 30 && !(panel = openTranscriptPanel()); i++) await sleep(200);
+      if (panel) await sleep(300);
+    }
+    if (!panel) return null;
+    const cues = readSegments(panel);
+    if (opened) $('#visibility-button button, button[aria-label^="Close"]', panel)?.click();
+    return cues;
+  }
+  async function toggleAi() {
+    if (ai) { closeAi(); refreshToolbar(); return; }
+    if (!hasTranscript()) return toast('This video has no transcript, so the AI tools have nothing to read');
+    toast('Reading the transcript…');
+    const cues = await getCues();
+    if (!cues?.length) return toast('Could not read the transcript for this video');
+    summarize(cues);
+    refreshToolbar();
+  }
+
+  function summarize(cues, startTab = 'summary') {
+    closeAi();
+    const bar = h('div', { class: 'ytc-ai-tabs' }), body = h('div', { class: 'ytc-sum-body' });
+    const el = h('div', { class: 'ytc-sum' }, h('div', { class: 'ytc-sum-head' }, h('b', {}, '✦ AI tools'), h('button', { 'aria-label': 'Close', onclick: closeAi }, icon('x'))), bar, body);
+    const host = $('#secondary-inner') || $('#secondary');   /* top of the right sidebar, like option 2 in the mockups */
+    if (host && host.getClientRects().length) { el.classList.add('side'); host.prepend(el); } else document.body.append(el);
+    const port = chrome.runtime.connect({ name: 'ytc-llm' });
+    ai = { el, port, bar, body, cues, state: {}, tab: startTab, vid: watchId() };
+    port.onMessage.addListener((m) => {
+      if (!ai) return;
+      if (m.type === 'chunk') ai.state[m.task] = { status: 'stream', text: m.text, attempt: m.attempt };
+      else if (m.type === 'done') ai.state[m.task] = { status: 'done', res: m };
+      else if (m.type === 'error') ai.state[m.task] = { status: 'error', text: m.error };
+      if (m.task === ai.tab) aiRender();
+    });
+    aiRun(startTab);
+  }
+
   const PANELS = 'ytd-engagement-panel-section-list-renderer';
   const openTranscriptPanel = () => $$(PANELS).find((p) => p.getAttribute('visibility') === 'ENGAGEMENT_PANEL_VISIBILITY_EXPANDED'
     && $(SEG, p)?.getClientRects().length);
@@ -580,7 +678,7 @@
   /* ---------- page-level options ---------- */
   let autoplayDone = '';
   function syncPageOptions() {
-    if (watchId() !== currentId) { currentId = watchId(); ab.a = ab.b = null; autoplayDone = ''; miniDismissed = false; }
+    if (watchId() !== currentId) { currentId = watchId(); ab.a = ab.b = null; autoplayDone = ''; miniDismissed = false; if (ai) closeAi(); }
     const root = document.documentElement;
     const flags = { shorts: S.hideShorts, mixes: S.hideMixes, comments: S.hideComments, promos: S.hidePromos };
     for (const [k, v] of Object.entries(flags)) root.toggleAttribute('data-ytc-hide-' + k, !!v);

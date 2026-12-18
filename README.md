@@ -1,71 +1,11 @@
 # YouTube Companion
 
-A Manifest V3 Chrome extension that makes YouTube easier to live with: a native-looking player toolbar, an auto mini player, one-click transcript download, a Watch Later manager for cleaning up huge lists, and feed tidying. Plain JavaScript, no build step, no external services, nothing leaves your browser.
+A Manifest V3 Chrome extension that makes YouTube easier to live with: a native-looking player toolbar, an auto mini player, transcript download, a Watch Later manager for cleaning up huge lists, and feed tidying. Plain JavaScript, no build step. Everything stays in your browser except the optional AI summary, which sends the video's transcript to the Gemini API with your own key.
 
-[![Watch the demo](https://img.youtube.com/vi/jeI-_-0J2tU/maxresdefault.jpg)](https://youtu.be/jeI-_-0J2tU)
-
-*Click the preview to watch the 2.5 minute demo.*
+**Demo video:** https://youtu.be/jeI-_-0J2tU
 
 ## Why
 Built as an assignment for the EAG V4 course (The School of AI), motivated by a Watch Later backlog of 1,200+ videos that YouTube gives no good way to search, sort or clean up.
-
-## Highlights
-| | |
-|---|---|
-| **Player toolbar** | Speed, loop, A-B repeat, screenshot, volume boost to 300%, picture-in-picture |
-| **Transcripts** | One-click panel, plus download as TXT or SRT |
-| **Auto mini player** | Keep watching while you read the comments |
-| **Watch Later manager** | Search, sort, filter and bulk-remove your whole list |
-| **Feed tidying** | Hide Shorts, watched videos, Mixes, comments, promoted slots |
-
-## Screenshots
-
-### Player toolbar
-Speed, loop, A-B repeat, screenshot, volume boost and picture-in-picture sit on a slim rail inside the player. Hover any button for its name and shortcut (Alt+L / A / S / B / T). The style is configurable: in the player bar, hover rail, Tools menu or floating strip.
-
-![Player toolbar](docs/screenshots/player-toolbar.png)
-
-### Transcript
-One click opens YouTube's transcript panel, with every line time-stamped.
-
-![Transcript panel](docs/screenshots/transcript.png)
-
-### Transcript download
-A Download button appears inside the panel: transcript with timestamps, transcript only, or subtitles (SRT).
-
-![Transcript download menu](docs/screenshots/transcript-download.png)
-
-### Auto mini player
-Scroll down to the comments and the real player docks into a corner, still playing. Drag it, change corner and size, or click to go back to the video.
-
-![Mini player](docs/screenshots/mini-player.png)
-
-### Saved pill
-Videos already in your Watch Later get a "Saved" pill in the feed, search and up-next list.
-
-![Saved pill](docs/screenshots/saved-pill.png)
-
-### Remove without leaving the page
-"Remove from Watch Later" is added to the three-dot menu of any saved video, with an Undo message.
-
-![Remove from Watch Later](docs/screenshots/remove-from-watch-later.png)
-
-### Watch Later manager
-Your whole list on one page: search, sort, quick filters, position numbers and a time budget.
-
-![Watch Later manager](docs/screenshots/watch-later-manager.png)
-
-### Bulk cleanup
-Tick several videos and remove them together, with a confirmation and Undo. "Fill my time" builds a watch plan for the minutes you have.
-
-![Bulk cleanup](docs/screenshots/watch-later-bulk-cleanup.png)
-
-### Settings popup
-Everything is toggleable from the tabbed popup.
-
-| Watch Later | Player | Feed |
-|---|---|---|
-| ![Watch Later tab](docs/screenshots/popup-watch-later.png) | ![Player tab](docs/screenshots/popup-player.png) | ![Feed tab](docs/screenshots/popup-feed.png) |
 
 ## Install (load unpacked)
 1. Clone or download this repository.
@@ -73,7 +13,7 @@ Everything is toggleable from the tabbed popup.
 3. Click **Load unpacked** and pick the folder that directly contains `manifest.json`.
 4. Open youtube.com while signed in. Click the extension icon for settings.
 
-## Feature details (all toggleable in the popup)
+## Features (all toggleable in the popup)
 **Watch Later tab**
 - **Watch Later manager** (button at the top of the tab): a full page with your whole list.
   - Search by title or channel; sort by list position, length, channel, upload date or title.
@@ -91,6 +31,16 @@ Everything is toggleable from the tabbed popup.
 - Mini player: the real player is pinned to a corner when you scroll away or reach the comments. Drag it, change corner and size, close it, or click back to the video.
 - Transcript download: a Download button (with a format menu: transcript with timestamps, transcript only, subtitles) appears inside YouTube's own transcript panel whenever the video has one.
 - Default playback speed and stop autoplay of the next video.
+
+**AI tab (Session 2 assignment): four Gemini features with validated structured output**
+- Add a free Gemini API key (https://aistudio.google.com/apikey) and pick a model in the popup's AI tab (default `gemini-3.1-flash-lite`; `gemini-3.8-flash` is the stronger free-tier option). The key is stored in `chrome.storage.local` and only the background worker uses it.
+- On any video with captions, click **✦ AI** in the player controls (or press Alt+I). The extension reads the transcript for you, and a card opens at the top of the right sidebar with four tabs. A tab calls the model only when clicked, so free-tier quota is spent on purpose, and results are cached per video + feature + model (re-opening is free).
+  - **Summary:** title, summary, key points with clickable timestamps, topics.
+  - **Chapters:** YouTube-style chapters; click to jump.
+  - **Flashcards:** question, answer, timestamp and difficulty; click a card to flip it; **Export for Anki (.csv)**.
+  - **Clickbait:** 0-100 score, verdict, reasons and a suggested honest title.
+- Replies **stream** into the card while they arrive. Each must match a JSON schema (`llm/tasks.js`) and is checked by our own validator (`llm/validate.js`) plus feature rules (timestamps inside the video, chapters ascending from 0, clickbait verdict consistent with its score, ...). A failed reply is retried **once** with the validation errors in the prompt; if that fails too, the user is told instead of shown a guess. HTTP 429 (free-tier limit) shows a friendly message.
+- Results for two models: [RESULTS.md](RESULTS.md). Reproduce with `GEMINI_API_KEY=... node bench/run.mjs` (paced to the free-tier limits: 3.8 Flash 5 requests/min and 20/day, 3.1 Flash-Lite 15/min and 500/day; it caps Flash at 12 calls and stops cleanly on a daily 429). Offline tests (mocked Gemini): `node tests/test_llm.mjs`.
 
 **Feed tab**
 - Hide Shorts, hide watched videos (threshold selectable), hide Mixes, hide comments, hide promoted slots (not video ads).
@@ -115,3 +65,6 @@ No analytics, no remote servers, no API keys. Settings and the cached list live 
 
 ## License
 MIT (see `LICENSE`).
+
+## LLM layer
+`llm/validate.js` (schema checker + JSON extraction), `llm/gemini.js` (streaming client), `llm/pipeline.js` (ask, validate, retry once) and `llm/tasks.js` (the four features: schema, prompt, extra rules) are plain ES modules shared by the extension's `background.js` and the Node benchmark. New LLM features add a schema and a prompt and reuse the same loop.
