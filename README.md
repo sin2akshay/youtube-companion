@@ -1,11 +1,101 @@
 # YouTube Companion
 
-A Manifest V3 Chrome extension that makes YouTube easier to live with: a native-looking player toolbar, an auto mini player, transcript download, a Watch Later manager for cleaning up huge lists, and feed tidying. Plain JavaScript, no build step. Everything stays in your browser except the optional AI summary, which sends the video's transcript to the Gemini API with your own key.
+A Manifest V3 Chrome extension that makes YouTube easier to live with: a native-looking player toolbar, an auto mini player, one-click transcript download, a Watch Later manager for cleaning up huge lists, feed tidying, and four optional Gemini AI features (Summary, Chapters, Flashcards, Clickbait check). Plain JavaScript, no build step. Everything stays in your browser except the optional AI features, which send the video's transcript to the Gemini API with your own key.
 
-**Demo video:** https://youtu.be/jeI-_-0J2tU
+[![Watch the demo](https://img.youtube.com/vi/jeI-_-0J2tU/maxresdefault.jpg)](https://youtu.be/jeI-_-0J2tU)
+
+*Click the preview to watch the 2.5 minute demo of the core extension.*
+
+**AI features demo (v0.12.4):** https://youtu.be/35owo0cYfYY
 
 ## Why
 Built as an assignment for the EAG V4 course (The School of AI), motivated by a Watch Later backlog of 1,200+ videos that YouTube gives no good way to search, sort or clean up.
+
+## Highlights
+| | |
+|---|---|
+| **Player toolbar** | Speed, loop, A-B repeat, screenshot, volume boost to 300%, picture-in-picture |
+| **Transcripts** | One-click panel, plus download as TXT or SRT |
+| **Auto mini player** | Keep watching while you read the comments |
+| **Watch Later manager** | Search, sort, filter and bulk-remove your whole list |
+| **AI tools (optional)** | Summary with timestamps, chapters, flashcards (Anki CSV export), clickbait check; streamed, schema-validated, one retry |
+| **Feed tidying** | Hide Shorts, watched videos, Mixes, comments, promoted slots |
+
+## Screenshots
+
+### Player toolbar
+Speed, loop, A-B repeat, screenshot, volume boost and picture-in-picture sit on a slim rail inside the player. Hover any button for its name and shortcut (Alt+L / A / S / B / T). The style is configurable: in the player bar, hover rail, Tools menu or floating strip.
+
+![Player toolbar](docs/screenshots/player-toolbar.png)
+
+### Transcript
+One click opens YouTube's transcript panel, with every line time-stamped.
+
+![Transcript panel](docs/screenshots/transcript.png)
+
+### Transcript download
+A Download button appears inside the panel: transcript with timestamps, transcript only, or subtitles (SRT).
+
+![Transcript download menu](docs/screenshots/transcript-download.png)
+
+### Auto mini player
+Scroll down to the comments and the real player docks into a corner, still playing. Drag it, change corner and size, or click to go back to the video.
+
+![Mini player](docs/screenshots/mini-player.png)
+
+### Saved pill
+Videos already in your Watch Later get a "Saved" pill in the feed, search and up-next list.
+
+![Saved pill](docs/screenshots/saved-pill.png)
+
+### Remove without leaving the page
+"Remove from Watch Later" is added to the three-dot menu of any saved video, with an Undo message.
+
+![Remove from Watch Later](docs/screenshots/remove-from-watch-later.png)
+
+### Watch Later manager
+Your whole list on one page: search, sort, quick filters, position numbers and a time budget.
+
+![Watch Later manager](docs/screenshots/watch-later-manager.png)
+
+### Bulk cleanup
+Tick several videos and remove them together, with a confirmation and Undo. "Fill my time" builds a watch plan for the minutes you have.
+
+![Bulk cleanup](docs/screenshots/watch-later-bulk-cleanup.png)
+
+### AI tools (Gemini)
+Click **✦ AI** in the player controls (or press Alt+I). A card opens at the top of the right sidebar with four tabs. Add your own free Gemini API key in the popup's **AI** tab; it is stored in `chrome.storage.local` and never leaves your browser except in calls to Google's API. Demo: https://youtu.be/35owo0cYfYY
+
+**Summary** streams in as it is written, with key points, clickable timestamps and topic chips.
+
+![AI summary](docs/screenshots/ai-summary.png)
+
+**Chapters** give any video a table of contents; click a line to seek.
+
+![AI chapters](docs/screenshots/ai-chapters.png)
+
+**Flashcards** turn a lecture into a deck (question, answer, timestamp, difficulty) with CSV export for Anki.
+
+![AI flashcards](docs/screenshots/ai-flashcards.png)
+
+**Clickbait check** scores the title against the content from 0 to 100 and suggests an honest title.
+
+![Clickbait check](docs/screenshots/ai-clickbait.png)
+
+**Never trust the JSON, validate it.** Every reply must match a JSON schema and our feature rules; a failed reply is retried once with the error message in the prompt, and if that fails too you are told instead of shown a guess.
+
+![Validate and retry](docs/screenshots/ai-validate-retry.png)
+
+**Two models, same task set** (full table in [RESULTS.md](RESULTS.md)): 3.1 Flash-Lite completed 12/12 (9/12 valid on the first try, 2.0 s per reply, about $0.009 at paid list prices); 3.8 Flash completed 8/8 plus 4 Google 503 service errors (14-41 s, about $0.018).
+
+![Model comparison](docs/screenshots/ai-model-comparison.png)
+
+### Settings popup
+Everything is toggleable from the tabbed popup.
+
+| Watch Later | Player | Feed |
+|---|---|---|
+| ![Watch Later tab](docs/screenshots/popup-watch-later.png) | ![Player tab](docs/screenshots/popup-player.png) | ![Feed tab](docs/screenshots/popup-feed.png) |
 
 ## Install (load unpacked)
 1. Clone or download this repository.
@@ -13,7 +103,7 @@ Built as an assignment for the EAG V4 course (The School of AI), motivated by a 
 3. Click **Load unpacked** and pick the folder that directly contains `manifest.json`.
 4. Open youtube.com while signed in. Click the extension icon for settings.
 
-## Features (all toggleable in the popup)
+## Feature details (all toggleable in the popup)
 **Watch Later tab**
 - **Watch Later manager** (button at the top of the tab): a full page with your whole list.
   - Search by title or channel; sort by list position, length, channel, upload date or title.
@@ -58,10 +148,10 @@ Built as an assignment for the EAG V4 course (The School of AI), motivated by a 
 - Not tested against live YouTube yet: please try it signed in and report what breaks.
 
 ## Roadmap
-LLM features (video summaries with timestamps, ask-the-video chat, smart chapters, Watch Later triage) are planned; the code is modular so an LLM layer can slot in.
+More LLM features are planned (ask-the-video chat, Watch Later triage, comment digest); the `llm/` layer is modular so they reuse the same validate-and-retry loop.
 
 ## Privacy
-No analytics, no remote servers, no API keys. Settings and the cached list live in `chrome.storage.local`. The only permission requested is `storage` plus access to `youtube.com`.
+No analytics and no servers of ours. Settings and the cached list live in `chrome.storage.local`. AI features are off until you add your own Gemini key; then the transcript of the video you click **✦ AI** on is sent to Google's Gemini API. The key is never committed or logged. Permissions: `storage`, access to `youtube.com`, and `generativelanguage.googleapis.com` for the AI calls.
 
 ## License
 MIT (see `LICENSE`).
