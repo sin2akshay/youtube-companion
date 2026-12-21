@@ -1,0 +1,39 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Tag must match manifest version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "v$(node -p "require('./manifest.json').version")" = "${GITHUB_REF_NAME}"
+      - run: node tests/test_llm.mjs
+      - run: node scripts/build.mjs all
+      - name: Sign Firefox build (only if AMO credentials are configured)
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ]; then
+            mkdir -p ff-src signed && unzip -q dist/*-firefox.zip -d ff-src
+            npx --yes web-ext@latest sign --channel=unlisted --source-dir=ff-src --artifacts-dir=signed \
+              --api-key="$AMO_JWT_ISSUER" --api-secret="$AMO_JWT_SECRET"
+            cp signed/*.xpi dist/
+          else
+            echo "No AMO credentials: publishing the unsigned Firefox zip only."
+          fi
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "YouTube Companion $GITHUB_REF_NAME" --generate-notes
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        with: { name: builds, path: dist/ }
