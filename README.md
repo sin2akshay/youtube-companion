@@ -97,11 +97,20 @@ Everything is toggleable from the tabbed popup.
 |---|---|---|
 | ![Watch Later tab](docs/screenshots/popup-watch-later.png) | ![Player tab](docs/screenshots/popup-player.png) | ![Feed tab](docs/screenshots/popup-feed.png) |
 
-## Install (load unpacked)
-1. Clone or download this repository.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and pick the folder that directly contains `manifest.json`.
-4. Open youtube.com while signed in. Click the extension icon for settings.
+## Install
+
+Pre-built packages are on the [Releases page](https://github.com/sin2akshay/youtube-companion/releases): `youtube-companion-<version>-chrome.zip` and `-firefox.zip` (plus a signed `.xpi` for Firefox when the release was signed).
+
+**Chrome / Edge / Brave**: unzip the Chrome package, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the unzipped folder.
+
+**Firefox 140 or newer**:
+- Signed `.xpi`: open it in Firefox (or drag it onto a Firefox window) and confirm.
+- Unsigned zip: Firefox release builds only accept signed add-ons, so use `about:debugging#/runtime/this-firefox` > **Load Temporary Add-on** and pick the zip (removed at restart), or use Developer Edition / Nightly with `xpinstall.signatures.required` set to `false`.
+- Firefox treats site access as opt-in for Manifest V3 add-ons: open `about:addons` > YouTube Companion > **Permissions** and switch on access to youtube.com (and generativelanguage.googleapis.com for the AI features).
+
+**Build from source** (Node 22, no dependencies): `node scripts/build.mjs` writes both zips to `dist/`. To publish a release, bump `version` in `manifest.json`, then push a tag such as `v0.13.0`; the Release workflow tests, builds and attaches both packages. Add the repository secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET` (from addons.mozilla.org developer API keys) to also get a signed Firefox `.xpi`.
+
+**Load the source folder directly** (Chrome only): open `chrome://extensions`, enable Developer mode, **Load unpacked**, pick the folder that contains `manifest.json`.
 
 ## Feature details (all toggleable in the popup)
 **Watch Later tab**
