@@ -4,6 +4,7 @@
 import { streamGemini } from './llm/gemini.js';
 import { runStructured } from './llm/pipeline.js';
 import { TASKS, taskInput } from './llm/tasks.js';
+import { runAgent, SYSTEM as AGENT_SYSTEM } from './agent/loop.js';
 
 const CACHE_MAX = 40;
 async function cacheGet(k) { const { llmCache = {} } = await chrome.storage.local.get('llmCache'); return llmCache[k]?.result; }
@@ -45,6 +46,41 @@ chrome.runtime.onConnect.addListener((port) => {
       send({ type: 'done', task: msg.task, ...out });
     } catch (e) {
       send({ type: 'error', task: msg.task, error: friendly(e) });
+    }
+  });
+});
+
+/* Agent tab: one port per question. Every step is posted to the page as it happens. */
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'ytc-agent') return;
+  const ctl = new AbortController();
+  port.onDisconnect.addListener(() => ctl.abort());
+  port.onMessage.addListener(async (msg) => {
+    if (msg.type !== 'ask') return;
+    const send = (m) => { try { port.postMessage(m); } catch { /* page closed */ } };
+    const { llm = {} } = await chrome.storage.local.get('llm');
+    if (!llm.apiKey) return send({ type: 'error', error: 'No Gemini API key yet. Add one in the extension popup, AI tab.' });
+    const model = llm.model || 'gemini-3.1-flash-lite';
+    send({ type: 'start', model, system: AGENT_SYSTEM });
+    /* Wait out short failures (busy servers, per-minute limit) so one hiccup does not lose the whole run. */
+    const callLlm = async (prompt, system) => {
+      for (let n = 0; ; n++) {
+        if (ctl.signal.aborted) throw new Error('Stopped');
+        try { return (await streamGemini({ apiKey: llm.apiKey, model, prompt, system, signal: ctl.signal })).text; }
+        catch (e) {
+          if (n >= 2 || e.daily || !(e.status === 429 || e.status >= 500)) throw e;
+          const secs = e.status === 429 ? 20 : 5;
+          send({ type: 'wait', text: `Gemini ${e.status}: retrying in ${secs} s` });
+          await pause(secs * 1000);
+        }
+      }
+    };
+    try {
+      const r = await runAgent({ question: msg.question, video: msg.video, history: msg.history, callLlm, onStep: send });
+      send({ type: 'done', ok: r.ok, history: r.history });
+    } catch (e) {
+      send({ type: 'error', error: friendly(e) });
     }
   });
 });

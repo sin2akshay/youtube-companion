@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "YouTube Companion",
-  "version": "0.12.4",
-  "description": "Player toolbar, auto mini player, transcript download, AI video tools (summary, chapters, flashcards, clickbait check), Watch Later clean-up and feed tidying for YouTube.",
+  "version": "0.13.0",
+  "description": "Player toolbar, auto mini player, transcript download, AI agent and video tools (summary, chapters, flashcards, clickbait check), Watch Later clean-up and feed tidying for YouTube.",
   "permissions": [
     "storage"
   ],

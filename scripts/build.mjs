@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FILES = ['background.js', 'bridge.js', 'content.js', 'content.css', 'popup.html', 'popup.css', 'popup.js', 'manager.html'];
-const DIRS = ['manager', 'llm', 'icons'];
+const DIRS = ['agent', 'manager', 'llm', 'icons'];
 const GECKO_ID = 'youtube-companion@sin2akshay.github.io';
 
 const base = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
