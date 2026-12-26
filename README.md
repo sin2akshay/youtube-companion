@@ -21,13 +21,18 @@ The **Agent** tab in the **✦ AI** card answers questions that a language model
 
 Bad input returns an error that says what to do next, so the model can correct itself. The loop stops after 8 LLM calls.
 
-**Examples**
+**Logged example** (real run, `gemini-3.5-flash-lite`, on [a 29:45 TechLinked video](https://youtu.be/TQv-VaBpuqk)). Full log: [`logs/example-1-playback-time.md`](logs/example-1-playback-time.md)
 
-| Query | Tools the agent should need |
-|---|---|
-| How long will this video take me at 1.75x speed, and how many minutes do I save? | `get_video_info`, `calculate` |
-| Find where the main topic of the title is first explained, and tell me what is said there. | `search_transcript`, `get_transcript_segment` |
-| How many times is the most important word of the title said, and how often is that per minute? | `search_transcript`, `get_video_info`, `calculate` |
+| Query | Tools used | Answer |
+|---|---|---|
+| How long will this video take me at 1.75x speed, and how many minutes do I save? | `get_video_info`, then `calculate` (4 calls, the first rejected) | 17:00, saving 12 min 45 s |
+
+The run shows both kinds of recovery across 7 LLM calls:
+
+- **Tool error:** the model sent a list `[a, b]` to `calculate`. The error message told it to send plain arithmetic, and it split the sum into separate calls.
+- **Bad reply:** on call 5 the model made up a tool result inside its reply. The loop rejected the reply, asked for one JSON object, and the made-up result was never used.
+
+**Other questions to try:** "Find where the main topic of the title is first explained, and tell me what is said there." and "How many times is the most important word of the title said, and how often is that per minute?"
 
 Code: [`agent/`](agent/) (`loop.js`, `tools.js`, `calc.js`). Offline tests: `node tests/test_agent.mjs`. Command line run that writes `logs/agent-run.md`: `GEMINI_API_KEY=... node agent/run.mjs`.
 
