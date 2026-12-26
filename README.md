@@ -8,6 +8,29 @@ A Manifest V3 Chrome extension that makes YouTube easier to live with: a native-
 
 **AI features demo (v0.12.4):** https://youtu.be/35owo0cYfYY
 
+## Agent mode (EAG V4, Session 3)
+
+The **Agent** tab in the **✦ AI** card answers questions that a language model cannot answer on its own: it has never seen your video, and it is unreliable at counting and arithmetic. The model is called in a loop, and every call carries the whole history (query, model reply, tool call, tool result, and so on) until it returns a final answer. Each step is shown in the card, and **Download log** saves every prompt, reply and tool result.
+
+| Tool | Arguments | What it does |
+|---|---|---|
+| `get_video_info` | none | Title, channel, duration, word count, speaking speed |
+| `search_transcript` | `query` | Exact mention count and timestamps for a word or phrase |
+| `get_transcript_segment` | `start`, `end` | What is said between two times (up to 10 minutes) |
+| `calculate` | `expression` | Exact arithmetic, including `m:ss` times; a hand-written parser, no `eval` |
+
+Bad input returns an error that says what to do next, so the model can correct itself. The loop stops after 8 LLM calls.
+
+**Examples**
+
+| Query | Tools the agent should need |
+|---|---|
+| How long will this video take me at 1.75x speed, and how many minutes do I save? | `get_video_info`, `calculate` |
+| Find where the main topic of the title is first explained, and tell me what is said there. | `search_transcript`, `get_transcript_segment` |
+| How many times is the most important word of the title said, and how often is that per minute? | `search_transcript`, `get_video_info`, `calculate` |
+
+Code: [`agent/`](agent/) (`loop.js`, `tools.js`, `calc.js`). Offline tests: `node tests/test_agent.mjs`. Command line run that writes `logs/agent-run.md`: `GEMINI_API_KEY=... node agent/run.mjs`.
+
 ## Why
 Built as an assignment for the EAG V4 course (The School of AI), motivated by a Watch Later backlog of 1,200+ videos that YouTube gives no good way to search, sort or clean up.
 

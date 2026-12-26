@@ -96,7 +96,7 @@ function howTo() {
     el('ol', {},
       el('li', {}, 'Open a YouTube video that has captions.'),
       el('li', {}, 'Click ', el('b', {}, '✦ AI'), ' in the player controls, or press ', el('b', {}, 'Alt+I'), '.'),
-      el('li', {}, 'In the sidebar card, pick Summary, Chapters, Flashcards or Clickbait. Each runs once per click and is saved.')),
+      el('li', {}, 'In the sidebar card, ask the Agent a question, or pick Summary, Chapters, Flashcards or Clickbait.')),
     el('div', { class: 'howto-s ' + (ready ? 'ok' : 'no') }, ready ? '● Ready: your key is saved' : '● Not ready: paste your key above first'));
 }
 

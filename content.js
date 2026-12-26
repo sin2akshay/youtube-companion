@@ -551,9 +551,9 @@
   /* ---------- AI features (Gemini via background.js; the key never touches the page) ----------
    * One card, four tabs. A tab only calls the model when clicked, so free-tier quota is spent on purpose,
    * and background.js caches results per video + task + model. */
-  const AI_TABS = [['summary', 'Summary'], ['chapters', 'Chapters'], ['flashcards', 'Flashcards'], ['clickbait', 'Clickbait']];
+  const AI_TABS = [['agent', 'Agent'], ['summary', 'Summary'], ['chapters', 'Chapters'], ['flashcards', 'Flashcards'], ['clickbait', 'Clickbait']];
   let ai;   /* { el, port, cues, state: {task: {status, text, res}}, tab, vid } */
-  const closeAi = () => { ai?.port?.disconnect(); ai?.el.remove(); ai = null; refreshToolbar?.(); };
+  const closeAi = () => { ai?.port?.disconnect(); ai?.agent?.port?.disconnect(); ai?.el.remove(); ai = null; refreshToolbar?.(); };
   const seek = (t) => { const v = $('video'); if (v) { v.currentTime = t; v.play?.(); } };
   const tsBtn = (t) => h('button', { class: 'ytc-ts', title: 'Jump to this moment', onclick: () => seek(t) }, fmtTime(t));
   const csvCell = (x) => '"' + String(x).replace(/"/g, '""') + '"';
@@ -581,9 +581,87 @@
       h('ul', { class: 'ytc-sum-pts' }, d.reasons.map((r) => h('li', {}, r))), h('div', { class: 'ytc-sum-status' }, 'Suggested honest title:'), h('div', { class: 'ytc-sum-title' }, d.honest_title)],
   };
 
+  /* ---------- Agent tab: ask a question, watch each tool call and result ---------- */
+  const EXAMPLES = [
+    'How long will this video take me at 1.75x speed, and how many minutes do I save?',
+    'Find where the main topic of the title is first explained, and tell me what is said there.',
+    'How many times is the most important word of the title said, and how often is that per minute?',
+  ];
+  const videoInfo = () => ({ videoId: ai.vid, title: pageTitle(), channel: $('ytd-watch-metadata ytd-channel-name a')?.textContent.trim() || '',
+    duration: $('video')?.duration || 0, cues: ai.cues });
+  const pretty = (x) => JSON.stringify(x, null, 2);
+
+  function agentPane() {
+    if (ai.agent) return ai.agent.el;
+    const steps = h('div', { class: 'ytc-ag-steps' });
+    const input = h('textarea', { class: 'ytc-ag-q', rows: '2', placeholder: 'Ask about this video…' });
+    const go = h('button', { class: 'ytc-retry', onclick: () => ask() }, 'Run agent');
+    const save = h('button', { class: 'ytc-retry', onclick: () => saveLog() }, 'Download log');
+    input.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } });
+    for (const ev of ['keyup', 'keypress']) input.addEventListener(ev, (e) => e.stopPropagation());
+    const chips = h('div', { class: 'ytc-ag-ex' }, EXAMPLES.map((q) => h('button', { onclick: () => { input.value = q; input.focus(); } }, q)));
+    const agent = ai.agent = { el: h('div', {}, chips, steps, input, h('div', { class: 'ytc-ag-bar' }, go, save)), history: [], logs: [], port: null };
+    save.disabled = true;
+    const add = (cls, ...kids) => { const n = h('div', { class: 'ytc-ag-' + cls }, ...kids); steps.append(n); n.scrollIntoView({ block: 'nearest' }); return n; };
+
+    function ask() {
+      const question = input.value.trim();
+      if (!question || agent.port) return;
+      input.value = '';
+      chips.remove();
+      add('user', question);
+      const status = add('status', 'Thinking…');
+      const video = videoInfo();
+      const run = { question, video, model: '', events: [] };
+      agent.logs.push(run);
+      const port = agent.port = chrome.runtime.connect({ name: 'ytc-agent' });
+      go.disabled = true;
+      const finish = () => { status.remove(); agent.port = null; go.disabled = false; save.disabled = false; port.disconnect(); };
+      port.onMessage.addListener((m) => {
+        if (m.type === 'start') { run.model = m.model; run.system = m.system; return; }
+        if (m.type === 'wait') { status.textContent = m.text; return; }
+        if (m.type === 'done') { agent.history = m.history; return finish(); }
+        run.events.push(m);
+        if (m.type === 'llm') status.textContent = `LLM call ${m.n} answered`;
+        else if (m.type === 'tool') {
+          add('step', m.thought ? h('div', { class: 'ytc-ag-thought' }, `${m.n}. ${m.thought}`) : null,
+            h('div', { class: 'ytc-ag-call' }, `→ ${m.name}(${JSON.stringify(m.args)})`),
+            h('pre', { class: 'ytc-sum-raw' + (m.result.error ? ' ytc-ag-err' : '') }, pretty(m.result)));
+          status.textContent = 'Thinking…';
+          steps.append(status);
+        } else if (m.type === 'answer') add('answer', m.answer);
+        else if (m.type === 'error') { add('status', m.error); finish(); }
+      });
+      port.onDisconnect.addListener(() => { if (agent.port === port) { add('status', 'The connection to the extension was lost. Run the question again.'); finish(); } });
+      port.postMessage({ type: 'ask', question, video, history: agent.history });
+    }
+
+    function saveLog() {
+      const system = agent.logs.find((r) => r.system)?.system || '';
+      const text = `# Agent log\n\n## System prompt (sent with every LLM call)\n\n\`\`\`\`\n${system}\n\`\`\`\`\n\n${agent.logs.map(formatLog).join('\n')}`;
+      download(`agent-log ${safeName(pageTitle())}.md`, new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    }
+    return agent.el;
+  }
+
+  /* Same layout as formatLog in agent/loop.js (content scripts cannot import modules). */
+  function formatLog({ question, video, model, events }) {
+    const out = [`## Query: ${question}`, '', `Video: ${video.title} (https://youtu.be/${video.videoId})  `, `Model: ${model}`, ''];
+    const block = (title, text) => out.push(`**${title}**`, '', '````', text, '````', '');
+    for (const e of events) {
+      if (e.type === 'llm') { out.push(`### LLM call ${e.n}`, ''); block('Sent (full history)', e.prompt); block('LLM response', e.response); }
+      else if (e.type === 'tool') block(`Tool call: ${e.name}(${JSON.stringify(e.args)}) -> result`, pretty(e.result));
+      else if (e.type === 'answer') block('Final answer', e.answer);
+      else if (e.type === 'error') block('Error', e.error);
+    }
+    out.push(`Tools used: ${events.filter((e) => e.type === 'tool').map((e) => e.name).join(', ') || 'none'}`, '');
+    return out.join('\n');
+  }
+
   function aiRender() {
     if (!ai) return;
-    ai.bar.replaceChildren(...AI_TABS.map(([id, label]) => h('button', { class: id === ai.tab ? 'a' : '', onclick: () => { ai.tab = id; if (!ai.state[id]) aiRun(id); aiRender(); } }, label)));
+    ai.bar.replaceChildren(...AI_TABS.map(([id, label]) => h('button', { class: id === ai.tab ? 'a' : '', onclick: () => { ai.tab = id; if (id !== 'agent' && !ai.state[id]) aiRun(id); aiRender(); } }, label)));
+    if (ai.tab === 'agent') { const pane = agentPane(); if (pane.parentNode !== ai.body) ai.body.replaceChildren(pane); return; }
     const st = ai.state[ai.tab];
     if (!st) return ai.body.replaceChildren(h('div', { class: 'ytc-sum-status' }, 'Starting…'));
     if (st.status === 'error') return ai.body.replaceChildren(h('div', { class: 'ytc-sum-status' }, st.text), h('button', { class: 'ytc-retry', onclick: () => aiRun(ai.tab, true) }, 'Try again'));
@@ -625,7 +703,7 @@
     refreshToolbar();
   }
 
-  function summarize(cues, startTab = 'summary') {
+  function summarize(cues, startTab = 'agent') {
     closeAi();
     const bar = h('div', { class: 'ytc-ai-tabs' }), body = h('div', { class: 'ytc-sum-body' });
     const el = h('div', { class: 'ytc-sum' }, h('div', { class: 'ytc-sum-head' }, h('b', {}, '✦ AI tools'), h('button', { 'aria-label': 'Close', onclick: closeAi }, icon('x'))), bar, body);
@@ -640,7 +718,7 @@
       else if (m.type === 'error') ai.state[m.task] = { status: 'error', text: m.error };
       if (m.task === ai.tab) aiRender();
     });
-    aiRun(startTab);
+    if (startTab === 'agent') aiRender(); else aiRun(startTab);
   }
 
   const PANELS = 'ytd-engagement-panel-section-list-renderer';
